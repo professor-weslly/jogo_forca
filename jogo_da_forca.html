@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jogo da forca</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --paper: #f9f6ee;
+  --ink: #242d35;
+  --blue: #234d77;
+  --rule: #a7a69e;
+  --green: #276340;
+  --red: #a33b32;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font: 19px/1.35 Arial, Helvetica, sans-serif; }
+button, input { font: inherit; }
+button { cursor: pointer; color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 3px; padding: .55em .85em; }
+button:hover:not(:disabled) { background: #eae5d9; }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+button.primary { background: var(--blue); border-color: var(--blue); color: white; }
+button.primary:hover { background: #183957; }
+header { max-width: 1440px; margin: auto; padding: 16px 36px 12px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 2px solid var(--ink); }
+header h1 { margin: 0; font: bold clamp(30px,4vw,52px)/1 Georgia, serif; letter-spacing: -.05em; }
+.fullscreen { font-size: 15px; white-space: nowrap; }
+main { max-width: 1440px; padding: 0 36px 22px; margin: auto; }
+#setup { max-width: 590px; margin: clamp(32px,9vh,100px) auto; }
+h2 { font: bold 32px/1.15 Georgia, serif; margin: 0 0 25px; }
+label { display: block; font-weight: bold; margin: 22px 0 7px; }
+input { display: block; width: 100%; background: #fffdf8; color: var(--ink); border: 1px solid var(--rule); border-radius: 2px; padding: 12px; }
+.muted { font-size: 15px; color: #575b5c; }
+.setup-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 24px 0 10px; }
+.error { color: var(--red); font-size: 16px; }
+.game-top { display: grid; grid-template-columns: minmax(190px, .85fr) minmax(0, 2fr); gap: clamp(18px,4vw,55px); align-items: center; min-height: 45vh; padding: 24px 0; }
+.drawing { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.drawing svg { width: 100%; max-width: 320px; height: clamp(135px,30vh,300px); }
+.bodypart { visibility: hidden; stroke: var(--ink); }
+.bodypart.show { visibility: visible; }
+.score { font-size: clamp(17px,1.7vw,24px); font-weight: bold; margin: 9px 0; }
+.hearts { display: none; }
+.clue { font-size: clamp(19px,2.3vw,34px); font-weight: normal; color: var(--blue); text-align: center; overflow-wrap: anywhere; }
+.word { display: flex; flex-wrap: wrap; gap: 12px 22px; justify-content: center; margin: 24px 0; min-height: 54px; }
+.word-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 100%; }
+.tile { display: inline-flex; justify-content: center; align-items: center; min-width: clamp(22px,3.25vw,50px); height: clamp(38px,5.3vw,72px); border-bottom: 3px solid var(--ink); font-size: clamp(26px,4vw,58px); font-weight: bold; line-height: 1; }
+.tile.punct { border-bottom-color: transparent; min-width: 12px; }
+.tile.reveal { color: var(--red); }
+.status { text-align: center; min-height: 1.4em; font-size: clamp(18px,2vw,28px); font-weight: bold; overflow-wrap: anywhere; }
+.status.win { color: var(--green); }
+.status.lose { color: var(--red); }
+.keyboard { display: grid; grid-template-columns: repeat(13,minmax(0,1fr)); gap: 8px; border-top: 1px solid var(--rule); padding-top: 24px; }
+.key { font-weight: bold; font-size: clamp(21px,2.6vw,36px); padding: .3em 0; min-height: 48px; background: #fffdf8; border-color: #8b8c85; }
+.key.correct { color: var(--green); border-color: var(--green); background: #e1ebda; }
+.key.wrong { color: var(--red); border-color: #c4a69d; background: #f1e4df; text-decoration: line-through; }
+.key:disabled:not(.correct):not(.wrong) { opacity: .45; }
+.game-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }
+.game-footer p { margin: 0; }
+@media(max-width: 850px) { .keyboard { grid-template-columns: repeat(9,minmax(0,1fr)); } }
+@media(max-width: 600px) { header { padding: 12px 16px; } main { padding: 0 16px 16px; } .game-top { grid-template-columns: 1fr; padding: 16px 0; gap: 10px; } .drawing svg { height: 145px; } .word { margin: 12px 0; } .keyboard { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; padding-top: 12px; } .game-footer { flex-wrap: wrap; } }
+@media(min-width: 601px) and (max-height: 720px) { .game-top { min-height: 0; padding: 16px 0; } .drawing svg { height: 29vh; } .word { margin: 16px 0; } .keyboard { padding-top: 14px; gap: 6px; } .key { min-height: 40px; font-size: clamp(20px,2.3vw,30px); padding: .18em 0; } .game-footer { margin-top: 12px; } }
+</style></head><body>
+<header><div><h1>Jogo da forca</h1></div><button class="fullscreen" id="fullscreen" type="button">⛶ Tela cheia</button></header>
+<main><section id="setup" class="panel"><h2>Escolha a palavra</h2><form id="form" autocomplete="off"><label for="secret">Palavra ou expressão</label><input id="secret" type="password" maxlength="70" placeholder="Digite sem mostrar à turma" autocomplete="new-password" spellcheck="false" required><label for="hint">Dica (opcional)</label><input id="hint" maxlength="150" placeholder="Digite uma dica" autocomplete="off"><div class="setup-buttons"><button class="primary" type="submit">Jogar</button></div><div id="error" class="error" role="alert"></div></form><p class="muted">A palavra fica oculta durante a digitação.</p></section>
+<section id="game" class="panel" hidden><div class="game-top"><div class="drawing"><svg viewBox="0 0 260 250" role="img" aria-label="Desenho da forca"><g fill="none" stroke="#242d35" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 235H160 M55 235V16H175V47 M55 63L102 16"/></g><g fill="none" stroke-width="4.5" stroke-linecap="round"><circle class="bodypart" cx="175" cy="69" r="22"/><path class="bodypart" d="M175 91V153"/><path class="bodypart" d="M175 105L137 134"/><path class="bodypart" d="M175 105L213 134"/><path class="bodypart" d="M175 153L142 204"/><path class="bodypart" d="M175 153L208 204"/></g></svg><div class="score" id="score"></div></div><div><div class="clue" id="clue"></div><div class="word" id="word" aria-label="Palavra a descobrir"></div><div class="status" id="status" aria-live="polite"></div></div></div><div class="keyboard" id="keyboard" aria-label="Teclado de letras"></div><div class="game-footer"><p class="muted">Clique nas letras ou use o teclado.</p><button id="next" type="button">Nova rodada</button></div></section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+const isLetter=c=>/^[A-Z]$/.test(normalize(c));
+let secret='', guessed=new Set(), errors=0, ended=false, active=false;
+const keys=new Map();
+for(const letter of alphabet){const b=document.createElement('button');b.type='button';b.className='key';b.textContent=letter;b.addEventListener('click',()=>guess(letter));$('keyboard').append(b);keys.set(letter,b)}
+function render(){const won=Array.from(secret).every(c=>!isLetter(c)||guessed.has(normalize(c)));ended=won||errors>=6;$('word').replaceChildren();for(const group of secret.split(/\s+/)){const row=document.createElement('div');row.className='word-group';for(const c of group){const tile=document.createElement('span');const letter=isLetter(c),known=guessed.has(normalize(c));tile.className='tile'+(!letter?' punct':'')+(ended&&!won&&letter&&!known?' reveal':'');tile.textContent=!letter||known||ended?c:'\u00a0';row.append(tile)}$('word').append(row)}
+$('score').textContent=errors+' de 6 erros';document.querySelectorAll('.bodypart').forEach((p,i)=>p.classList.toggle('show',i<errors));
+for(const [letter,b] of keys){const used=guessed.has(letter);b.disabled=ended||used;b.className='key'+(used?(normalize(secret).includes(letter)?' correct':' wrong'):'')}
+const status=$('status');status.className='status'+(won?' win':ended?' lose':'');status.textContent=won?'Acertaram!':ended?'A palavra era: '+secret:'';$('next').classList.toggle('primary',ended)}
+function guess(letter){if(!active||ended||guessed.has(letter)||!alphabet.includes(letter))return;guessed.add(letter);if(!normalize(secret).includes(letter))errors++;render()}
+$('form').addEventListener('submit',e=>{e.preventDefault();const value=$('secret').value.trim().replace(/\s+/g,' ').normalize('NFC').toUpperCase();if(!Array.from(value).some(isLetter)||Array.from(value).some(c=>!isLetter(c)&&!/[\s\d\-.,!?/’'():&+]/.test(c))){$('error').textContent='Digite uma palavra ou expressão com letras de A a Z (acentos são aceitos).';return}secret=value;guessed=new Set();errors=0;ended=false;active=true;$('clue').textContent=$('hint').value.trim()?'Dica: '+$('hint').value.trim():'';$('form').reset();$('secret').type='password';$('error').textContent='';$('setup').hidden=true;$('game').hidden=false;render();$('next').focus({preventScroll:true})});
+$('next').addEventListener('click',()=>{if(!ended&&!confirm('Encerrar a rodada atual e escolher outra palavra?'))return;active=false;secret='';guessed.clear();$('game').hidden=true;$('word').replaceChildren();$('status').textContent='';$('clue').textContent='';$('setup').hidden=false;$('secret').focus()});
+document.addEventListener('keydown',e=>{if(!active||ended||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;const letter=normalize(e.key);if(/^[A-Z]$/.test(letter)){e.preventDefault();guess(letter)}});
+$('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else alert('Use o modo de tela cheia do navegador.')}catch{alert('Não foi possível ativar tela cheia. Use o menu do navegador.')}});document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Sair da tela cheia':'⛶ Tela cheia'});
+</script></body></html>
